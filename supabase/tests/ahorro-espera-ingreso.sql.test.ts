@@ -12,6 +12,8 @@ let db: Db;
 
 beforeAll(async () => {
   db = await createTestDb();
+  // Estas pruebas llaman al job con fechas fijas; el disparador al registrar un ingreso se prueba aparte.
+  await db.exec("alter table transactions disable trigger transactions_apply_savings_on_income");
   await createUser(db, ANA);
   await db.query("insert into categories (id, user_id, name, color, kind) values ($1, $2, 'Sueldo prueba', '#0F766E', 'income')", [
     SUELDO,

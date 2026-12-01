@@ -35,6 +35,7 @@ Las migraciones están en [`supabase/migrations/`](supabase/migrations/) y se ap
 | `…000800_gastos_fijos_quincenales.sql` | Frecuencia quincenal para suscripciones y gastos fijos |
 | `…000900_ahorro_a_cuenta.sql` | Ahorro programado hacia una cuenta, sin meta (`savings_schedules.to_account_id`) |
 | `…001000_ahorro_espera_ingreso.sql` | El ahorro programado espera el ingreso del periodo (`wait_for_income`) |
+| `…001100_ahorro_al_registrar_ingreso.sql` | Aparta el ahorro que esperaba el ingreso en cuanto se registra |
 
 Dos formas de aplicarlas:
 
@@ -149,7 +150,7 @@ e2e/                   Playwright
 - **Ahorro programado a una cuenta:** cada aporte es una transferencia normal ("Ahorro programado"), no cuenta
   como gasto y aparece en Movimientos. Las dos cuentas deben ser de la misma moneda.
 - **Ahorro programado espera el ingreso** (activado por defecto): en la fecha del aporte solo aparta si ya se
-  registró un ingreso en la cuenta de origen desde el aporte anterior; si no, espera y aparta el día que entre.
+  registró un ingreso en la cuenta de origen desde el aporte anterior; si no, espera y aparta en cuanto lo registres (no espera a la corrida horaria).
   Si llega la fecha del siguiente aporte sin ingreso, ese periodo se omite y se avisa.
 - **Gasto fijo con monto variable:** siempre queda pendiente para indicar el monto real; no se registra solo.
 - **Tasa de cambio:** se escribe como lempiras por 1 dólar.

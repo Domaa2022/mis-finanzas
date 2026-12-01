@@ -88,6 +88,7 @@ const RECENT: TransactionListItem[] = [
     recurring_id: null,
     account: { id: "a2", name: "Cuenta corriente BAC", currency: "HNL", color: "#1D4ED8" },
     category: null,
+    transfer: null,
     counterpart: "Viaje a Roatán con la familia",
   },
 ];

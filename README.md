@@ -36,6 +36,7 @@ Las migraciones están en [`supabase/migrations/`](supabase/migrations/) y se ap
 | `…000900_ahorro_a_cuenta.sql` | Ahorro programado hacia una cuenta, sin meta (`savings_schedules.to_account_id`) |
 | `…001000_ahorro_espera_ingreso.sql` | El ahorro programado espera el ingreso del periodo (`wait_for_income`) |
 | `…001100_ahorro_al_registrar_ingreso.sql` | Aparta el ahorro que esperaba el ingreso en cuanto se registra |
+| `…001200_ahorro_cuenta_cuenta_como_ahorrado.sql` | `transfers.is_savings`: el ahorro programado a una cuenta cuenta como "Ahorrado" |
 
 Dos formas de aplicarlas:
 
@@ -147,8 +148,8 @@ e2e/                   Playwright
   `credit_card`, una por moneda (la segunda apunta a la principal con `paired_account_id`). La app las muestra
   como una sola tarjeta con las dos deudas; al registrar un gasto o transferir aparecen por separado
   ("Visa · Lempiras" y "Visa · Dólares") para elegir en qué moneda se cargó.
-- **Ahorro programado a una cuenta:** cada aporte es una transferencia normal ("Ahorro programado"), no cuenta
-  como gasto y aparece en Movimientos. Las dos cuentas deben ser de la misma moneda.
+- **Ahorro programado a una cuenta:** cada aporte es una transferencia ("Ahorro programado") que cuenta
+  como "Ahorrado" en Inicio y Reportes (las transferencias manuales no), no cuenta como gasto y aparece en Movimientos. Las dos cuentas deben ser de la misma moneda.
 - **Ahorro programado espera el ingreso** (activado por defecto): en la fecha del aporte solo aparta si ya se
   registró un ingreso en la cuenta de origen desde el aporte anterior; si no, espera y aparta en cuanto lo registres (no espera a la corrida horaria).
   Si llega la fecha del siguiente aporte sin ingreso, ese periodo se omite y se avisa.

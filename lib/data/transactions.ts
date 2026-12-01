@@ -1,6 +1,6 @@
 import "server-only";
 import { accountIdsFor } from "@/lib/accounts/cards";
-import { monthTotals, type MonthTotals } from "@/lib/balances";
+import { monthTotals, withSavingsTransfers, type MonthTotals } from "@/lib/balances";
 import { endOfMonth, startOfMonth } from "@/lib/dates";
 import type { CurrencyCode, TransactionKind } from "@/lib/supabase/database.types";
 import { db, getAccounts } from "./core";
@@ -16,12 +16,14 @@ export type TransactionListItem = {
   recurring_id: string | null;
   account: { id: string; name: string; currency: CurrencyCode; color: string };
   category: { id: string; name: string; icon: string; color: string } | null;
+  /** Solo en transferencias: si la creó el ahorro programado. */
+  transfer: { is_savings: boolean } | null;
   /** Otra cuenta de la transferencia o nombre de la meta del aporte. */
   counterpart: string | null;
 };
 
 const LIST_COLUMNS =
-  "id, kind, amount_cents, occurred_on, note, transfer_id, goal_id, recurring_id, account:accounts!inner(id, name, currency, color), category:categories(id, name, icon, color)";
+  "id, kind, amount_cents, occurred_on, note, transfer_id, goal_id, recurring_id, account:accounts!inner(id, name, currency, color), category:categories(id, name, icon, color), transfer:transfers(is_savings)";
 
 /** `accountId`: en una tarjeta bimoneda incluye también los movimientos de su deuda en la otra moneda. */
 type Filters = { accountId?: string | null; from?: string; to?: string; limit?: number; kinds?: TransactionKind[] };
@@ -90,9 +92,15 @@ export async function getMonthTotals(month: string, accountId?: string | null): 
     accountId,
     from: startOfMonth(month),
     to: endOfMonth(month),
-    kinds: ["expense", "income", "goal_contribution"],
+    kinds: ["expense", "income", "goal_contribution", "transfer_out", "transfer_in"],
   });
-  return monthTotals(items.map((t) => ({ kind: t.kind, amount_cents: t.amount_cents, currency: t.account.currency })));
+  const movements = items.map((t) => ({
+    kind: t.kind,
+    amount_cents: t.amount_cents,
+    currency: t.account.currency,
+    isSavingsTransfer: t.transfer?.is_savings ?? false,
+  }));
+  return monthTotals(withSavingsTransfers(movements, { includeIncoming: Boolean(accountId) }));
 }
 
 /** Cuenta del último gasto registrado, para preseleccionarla en "Registrar gasto". */

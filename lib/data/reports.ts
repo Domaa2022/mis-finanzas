@@ -3,6 +3,7 @@ import { cache } from "react";
 import { addMonths, endOfMonth, parseMonthParam, startOfMonth } from "@/lib/dates";
 import { budgetState, expensesByCategory, monthlySeries, usedPercent, type BudgetState, type ReportMovement } from "@/lib/reports";
 import { db, getCategories, getProfile } from "./core";
+import { withSavingsTransfers } from "@/lib/balances";
 import { getTransactions } from "./transactions";
 
 /** Mes pedido en `?mes=YYYY-MM`, sin pasar del mes actual. */
@@ -13,14 +14,18 @@ export async function resolveMonth(mes: string | string[] | undefined) {
   return { month: requested && requested <= current ? requested : current, current, today };
 }
 
-/** Movimientos de los últimos 6 meses hasta `month` (gastos e ingresos; regla 1). */
+/**
+ * Movimientos de los últimos 6 meses hasta `month`: gastos, ingresos y ahorro
+ * (aportes a metas y transferencias del ahorro programado; regla 1).
+ */
 export const getReportMovements = cache(async (month: string): Promise<ReportMovement[]> => {
   const items = await getTransactions({
     from: addMonths(month, -5),
     to: endOfMonth(month),
-    kinds: ["expense", "income", "goal_contribution"],
+    kinds: ["expense", "income", "goal_contribution", "transfer_out"],
   });
-  return items.map((t) => ({
+  const movements = items.map((t) => ({ ...t, isSavingsTransfer: t.transfer?.is_savings ?? false }));
+  return withSavingsTransfers(movements).map((t) => ({
     kind: t.kind,
     amount_cents: t.amount_cents,
     occurred_on: t.occurred_on,

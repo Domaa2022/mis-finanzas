@@ -50,8 +50,26 @@ export type MonthTotals = {
 };
 
 /**
+ * Las transferencias del ahorro programado (`isSavingsTransfer`) cuentan como "Ahorrado",
+ * igual que un aporte a una meta; las demás transferencias se quitan (regla 1).
+ * Sin filtro de cuenta solo cuenta la salida, para no sumar el mismo ahorro dos veces;
+ * filtrando por la cuenta de ahorro (`includeIncoming`) cuenta la entrada.
+ */
+export function withSavingsTransfers<T extends { kind: TransactionKind; isSavingsTransfer?: boolean }>(
+  movements: readonly T[],
+  { includeIncoming = false }: { includeIncoming?: boolean } = {},
+): T[] {
+  return movements.flatMap((m) => {
+    if (m.kind !== "transfer_out" && m.kind !== "transfer_in") return [m];
+    if (!m.isSavingsTransfer || (m.kind === "transfer_in" && !includeIncoming)) return [];
+    return [{ ...m, kind: "goal_contribution" as const }];
+  });
+}
+
+/**
  * Totales del mes (regla 1): las transferencias no son gasto ni ingreso y se excluyen.
- * Los aportes a metas cuentan como "Ahorrado", no como gasto.
+ * Los aportes a metas cuentan como "Ahorrado", no como gasto (y el ahorro a una cuenta,
+ * después de pasar por `withSavingsTransfers`).
  */
 export function monthTotals(movements: readonly MonthMovement[]): MonthTotals {
   const totals: MonthTotals = {

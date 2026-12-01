@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBalance, monthTotals, totalsByCurrency } from "./balances";
+import { computeBalance, monthTotals, totalsByCurrency, withSavingsTransfers } from "./balances";
 
 describe("computeBalance (vista account_balances)", () => {
   it("sin movimientos es el saldo inicial", () => {
@@ -65,5 +65,28 @@ describe("monthTotals (regla 1)", () => {
     expect(t.expenses).toEqual({ HNL: 1_000, USD: 300 });
     expect(t.income).toEqual({ HNL: 5_000, USD: 0 });
     expect(t.saved).toEqual({ HNL: 700, USD: 0 });
+  });
+});
+
+describe("withSavingsTransfers (ahorro programado a una cuenta)", () => {
+  const out = { kind: "transfer_out" as const, amount_cents: 30000, currency: "HNL" as const, isSavingsTransfer: true };
+  const inn = { ...out, kind: "transfer_in" as const };
+  const manual = { ...out, isSavingsTransfer: false };
+  const expense = { kind: "expense" as const, amount_cents: 5000, currency: "HNL" as const };
+
+  it("cuenta como Ahorrado la salida del ahorro programado, una sola vez", () => {
+    const totals = monthTotals(withSavingsTransfers([out, inn, manual, expense]));
+    expect(totals.saved.HNL).toBe(30000);
+    expect(totals.expenses.HNL).toBe(5000);
+    expect(totals.income.HNL).toBe(0);
+  });
+
+  it("filtrando por la cuenta de ahorro, cuenta la entrada", () => {
+    expect(monthTotals(withSavingsTransfers([inn], { includeIncoming: true })).saved.HNL).toBe(30000);
+    expect(monthTotals(withSavingsTransfers([inn])).saved.HNL).toBe(0);
+  });
+
+  it("las transferencias manuales siguen sin contar (regla 1)", () => {
+    expect(withSavingsTransfers([manual, { ...manual, kind: "transfer_in" as const }], { includeIncoming: true })).toEqual([]);
   });
 });

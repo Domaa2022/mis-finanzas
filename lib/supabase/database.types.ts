@@ -93,6 +93,8 @@ export type TransferRow = {
   exchange_rate: number | null;
   occurred_on: string;
   note: string | null;
+  /** La creó el ahorro programado: cuenta como "Ahorrado". */
+  is_savings: boolean;
 } & Timestamps;
 
 export type SavingsGoalRow = {

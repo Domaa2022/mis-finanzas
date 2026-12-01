@@ -66,6 +66,9 @@ describe("ahorro programado hacia una cuenta", () => {
       { kind: "transfer_in", occurred_on: "2026-11-30", note: "Ahorro programado" },
       { kind: "transfer_out", occurred_on: "2026-11-30", note: "Ahorro programado" },
     ]);
+    // Se marcan como ahorro (cuentan como "Ahorrado"); las transferencias manuales no.
+    const marked = await one<{ c: number }>(db, "select count(*)::int c from transfers where is_savings");
+    expect(marked.c).toBe(2);
     const s = await one<{ next: string; active: boolean }>(db, "select next_run_on::text next, active from savings_schedules where id = $1", [id]);
     expect(s).toEqual({ next: "2026-12-15", active: true });
   });
@@ -130,5 +133,16 @@ describe("ahorro programado hacia una cuenta", () => {
       ),
     );
     expect(r.c).toBe(1);
+  });
+
+  it("las transferencias manuales no se marcan como ahorro", async () => {
+    const r = await asUser(db, ANA, async (tx) => {
+      const t = await one<{ id: string }>(tx, "select create_transfer($1, $2, 1000, null, null, 'Ahorro programado') id", [
+        CORRIENTE,
+        AHORRO,
+      ]);
+      return one<{ s: boolean }>(tx, "select is_savings s from transfers where id = $1", [t.id]);
+    });
+    expect(r.s).toBe(false);
   });
 });
